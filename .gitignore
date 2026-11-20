@@ -2,5 +2,6 @@
 # Dokumen tim lain di folder ini (PDF divisi, PPTX, CAD, logo) sengaja TIDAK ikut.
 /*
 !/.gitignore
+!/README.md
 !/ground-station/
 !/OBDH x APP_ISS (v2).pdf
