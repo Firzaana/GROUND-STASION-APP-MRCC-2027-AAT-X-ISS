@@ -31,6 +31,15 @@ export type Values = {
   GPS_HEADING: number | null;
 };
 
+export type Orientation = {
+  roll: number;
+  pitch: number;
+  yaw: number;
+  gforce: number;
+  tilt: number | null;
+  spin: number | null; // °/s di sumbu hidung
+};
+
 export type PacketEntry = {
   kind: "packet";
   values: Values;
@@ -38,6 +47,7 @@ export type PacketEntry = {
   snr: number | null;
   time: number;
   warnings: string[];
+  orientation: Orientation | null;
 };
 
 export type MissingEntry = { kind: "missing"; count: number; time: number };

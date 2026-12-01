@@ -6,3 +6,6 @@ frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
 .omc/
+desktop/data/
+desktop/map.png
+desktop/map.json

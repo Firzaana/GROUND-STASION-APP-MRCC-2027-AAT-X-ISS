@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from .commands import CommandError, CommandTracker, build_command, parse_sim_profile
 from .csvlog import CsvLogger
 from .links import SerialLink, SimLink
+from .orientation import OrientationFilter
 from .packet import PacketError, parse_packet
 from .simulator import SimConfig, Simulator
 from .tracker import TempThresholds, Tracker
@@ -50,6 +51,7 @@ class Hub:
         self.last_values: dict | None = None
         self.commands = CommandTracker()
         self.cmd_task: asyncio.Task | None = None
+        self.orient = OrientationFilter()
         # mode simulasi: deret tekanan dari CSV panitia, dikirim sebagai SIMP 1 kali per detik
         self.sim_profile: list[int] = []
         self.sim_name: str | None = None
@@ -127,7 +129,8 @@ class Hub:
         for c in missing:
             self.history.append({"kind": "missing", "count": c, "time": now})
         entry = {"kind": "packet", "values": pkt.values, "rssi": rssi, "snr": snr,
-                 "time": now, "warnings": pkt.warnings}
+                 "time": now, "warnings": pkt.warnings,
+                 "orientation": self.orient.update(pkt.values)}
         self.history.append(entry)
         await self.broadcast({"type": "packet", "packet": entry, "missing": missing,
                               "status": self.status()})
@@ -161,6 +164,7 @@ class Hub:
         self.history.clear()
         self.last_values = None
         self.commands = CommandTracker()
+        self.orient.reset()
         self.logger = CsvLogger(folder, self.team_id)
         self.logger.open()
         self.task = asyncio.create_task(self._run())
@@ -315,6 +319,14 @@ async def post_disconnect():
 async def post_command(req: CommandReq):
     line = await hub.send_command(req.cmd, req.arg)
     return {"line": line, **hub.status()}
+
+
+@app.post("/api/orientation/reset-yaw")
+async def post_reset_yaw():
+    # yaw hanya dari integrasi gyro (tanpa magnetometer) -> bergeser, operator bisa menolkan
+    hub.orient.reset_yaw()
+    await hub.note("Yaw di-nol-kan")
+    return {"ok": True}
 
 
 @app.post("/api/sim/profile")

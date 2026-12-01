@@ -2,7 +2,7 @@
 // Lebar SVG mengikuti lebar kotak (ResizeObserver) supaya teks sumbu tidak ikut melar.
 import { useEffect, useRef, useState } from "react";
 
-export type Series = { values: (number | null)[]; color: string };
+export type Series = { values: (number | null)[]; color: string; dash?: string };
 
 type Props = {
   series: Series[];
@@ -13,7 +13,7 @@ type Props = {
   ariaLabel: string;
 };
 
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(400);
   useEffect(() => {
@@ -80,7 +80,7 @@ export function LineChart({ series, height = 80, showAxis = false, threshold, ma
             stroke={threshold.color} strokeWidth={2} strokeDasharray="6 4" />
         )}
         {paths.map((d, i) => (
-          <path key={i} d={d} fill="none" stroke={series[i].color}
+          <path key={i} d={d} fill="none" stroke={series[i].color} strokeDasharray={series[i].dash}
             strokeWidth={series.length > 1 ? 2.5 : 3} strokeLinejoin="round" />
         ))}
         {markMax && peakI >= 0 && <circle cx={x(peakI)} cy={y(series[0].values[peakI] as number)} r={6} fill="#C2410C" />}

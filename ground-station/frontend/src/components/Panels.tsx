@@ -47,9 +47,6 @@ export function PlotsPanel({ pkts, thresholds }: { pkts: PacketEntry[]; threshol
     { title: "Percepatan R/P/Y", value: "m/s²", series: [
       { values: col(pkts, "ACCEL_R"), color: AXIS.r }, { values: col(pkts, "ACCEL_P"), color: AXIS.p },
       { values: col(pkts, "ACCEL_Y"), color: AXIS.y }] },
-    { title: "Laju rotasi R/P/Y", value: "°/s", series: [
-      { values: col(pkts, "GYRO_R"), color: AXIS.r }, { values: col(pkts, "GYRO_P"), color: AXIS.p },
-      { values: col(pkts, "GYRO_Y"), color: AXIS.y }] },
     { title: "Suhu (TMP117)", value: `${fmt(last?.TEMPERATURE)} °C`, series: [{ values: col(pkts, "TEMPERATURE"), color: ACCENT }],
       th: thresholds?.warn_high },
     { title: "Tekanan (BME280)", value: `${fmt(last?.PRESSURE)} kPa`, series: [{ values: col(pkts, "PRESSURE"), color: ACCENT }] },
@@ -57,7 +54,7 @@ export function PlotsPanel({ pkts, thresholds }: { pkts: PacketEntry[]; threshol
   ];
   return (
     <section className="card">
-      <div className="card-head"><h2>Grafik real time</h2><span className="muted">satuan SI · ±15 menit terakhir</span></div>
+      <div className="card-head"><h2>Grafik sensor</h2><span className="muted">satuan SI · ±15 menit terakhir · gyro & altitude di LIVE DATA</span></div>
       <div className="plots">
         {plots.map((p) => (
           <div key={p.title} className="plot">

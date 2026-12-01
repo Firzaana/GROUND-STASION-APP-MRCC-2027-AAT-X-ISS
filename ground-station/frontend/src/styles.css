@@ -1,122 +1,196 @@
-/* Tampilan untuk dibaca di bawah terik matahari (aturan G14):
-   teks gelap di latar terang, font minimal 19 px (±14 pt), garis tebal. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap");
+/* Gaya mengikuti cansatv3.py (tema terang): header putih, kartu dengan garis warna di atas,
+   panel dengan penanda warna kecil di judul, angka monospace berwarna, footer status.
+   Aturan lomba tetap dipenuhi: teks gelap di latar terang, font minimal 19 px (±14 pt), tanpa tab.
+   Font sistem (Segoe UI / Consolas) supaya tetap sama walau laptop tidak ada internet. */
 
 :root {
-  --bg: #f3f4f6;
-  --card: #ffffff;
-  --line: #d1d5db;
-  --soft: #e5e7eb;
+  --bg: #eef1f5;
+  --header: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f3f5f8;
+  --border: #d1d6de;
+  --view3d: #e4e9f0;
   --text: #111827;
-  --muted: #374151;
-  --accent: #1d4ed8;
+  --muted: #4b5563;
+  --cyan: #0369a1;
+  --green: #15803d;
+  --amber: #b45309;
+  --red: #b91c1c;
+  --blue: #1d4ed8;
+  --magenta: #a21caf;
   --ok-bg: #dcfce7; --ok: #14532d;
   --warn-bg: #ffedd5; --warn: #7c2d12;
   --bad-bg: #fee2e2; --bad: #991b1b;
-  --mono: "JetBrains Mono", Consolas, monospace;
-  /* Selalu tema terang, apa pun setelan OS: aturan lomba meminta teks gelap di latar terang. */
+  /* nama lama yang masih dipakai komponen panel lomba */
+  --card: var(--panel); --line: var(--border); --soft: #e5e7eb; --accent: var(--cyan);
+  --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
   color-scheme: light;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 19px/1.35 Inter, "Segoe UI", system-ui, sans-serif; }
-h1 { margin: 0; font-size: 26px; }
-h2 { margin: 0; font-size: 22px; }
-.page { max-width: 1440px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
-.row-grid { display: grid; gap: 16px; align-items: start; }
-.row-grid.two { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-@media (max-width: 1100px) { .row-grid.two { grid-template-columns: 1fr; } }
-
+body { margin: 0; background: var(--bg); color: var(--text); font: 19px/1.35 var(--font); }
+h1, h2 { margin: 0; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
-.mono { font-family: var(--mono); }
 .nowrap { white-space: nowrap; }
 .val { font-size: 22px; font-weight: 700; }
 .big { font-size: 30px; font-weight: 700; }
 .huge { font-size: 36px; font-weight: 700; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.spread { justify-content: space-between; }
+.error { color: var(--bad); font-weight: 700; }
+.warn-text { color: var(--amber); font-weight: 700; }
+.ok-text { color: var(--green); font-weight: 700; }
+.bad-text { color: var(--red); font-weight: 700; }
 
+/* ---------- tombol & input (gaya ttk di Python) ---------- */
 button, .button, select, input {
-  font: inherit; color: var(--text); min-height: 44px; border-radius: 8px;
-  border: 1px solid #9ca3af; background: #fff; padding: 0 14px;
+  font: inherit; font-size: 17px; color: var(--text); min-height: 44px; border-radius: 4px;
+  border: 1px solid var(--border); background: var(--panel); padding: 0 14px;
 }
-button, .button { font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-button:hover:not(:disabled), .button:hover { background: #f3f4f6; }
-button:disabled, .button.disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-button.primary:hover:not(:disabled) { background: #1e40af; }
-button.danger { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.error { color: var(--bad); font-weight: 600; }
-.warn-text { color: var(--warn); font-weight: 700; }
-.ok-text { color: var(--ok); font-weight: 700; }
-.bad-text { color: var(--bad); font-weight: 700; }
+button, .button { font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; letter-spacing: .02em; }
+button:hover:not(:disabled), .button:hover { background: #e2e8f0; }
+button:disabled, .button.disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+button.primary { background: var(--cyan); border-color: var(--cyan); color: #fff; padding: 0 22px; }
+button.primary:hover:not(:disabled) { background: #075985; }
+button.danger { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--red); padding: 0 22px; }
+button.danger:hover:not(:disabled) { background: #fecaca; }
+button.ghost { background: var(--panel2); border-color: var(--panel2); }
+button.icon { width: 48px; padding: 0; font-size: 22px; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 
-/* Header */
-.header { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
-.title { display: flex; flex-direction: column; gap: 2px; }
-.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 700; }
-.pill .dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
-.pill.ok { background: var(--ok-bg); color: var(--ok); }
-.pill.warn { background: var(--warn-bg); color: var(--warn); }
-.pill.bad { background: var(--bad-bg); color: var(--bad); }
-.pill.idle { background: var(--soft); color: var(--muted); }
-.metrics { display: flex; gap: 28px; flex-wrap: wrap; }
-.metrics .lost { color: var(--warn); }
-.states { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
-.states li { padding: 6px 12px; border-radius: 6px; background: var(--bg); color: var(--muted); font-family: var(--mono); }
-.states li.active { background: var(--accent); color: #fff; font-weight: 700; }
+/* ---------- header ---------- */
+.app-header {
+  background: var(--header); border-bottom: 2px solid var(--cyan);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 24px;
+  padding: 12px 22px;
+}
+.title-box h1 { font-size: 30px; font-weight: 800; letter-spacing: .01em; }
+.title-box .accent { color: var(--cyan); }
+.sub { color: var(--muted); font-size: 16px; letter-spacing: .04em; }
+.clock-box { text-align: center; }
+.clock { font-size: 34px; font-weight: 700; }
+.status-box { justify-self: end; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.led { width: 18px; height: 18px; border-radius: 50%; background: var(--red); flex: none; }
+.led.ok { background: var(--green); }
+.led.warn { background: var(--amber); }
+.led.pulse { animation: pulse 0.66s steps(1) infinite; }
+@keyframes pulse { 50% { background: #86efac; } }
+@media (prefers-reduced-motion: reduce) { .led.pulse { animation: none; } }
+.status-text { font-weight: 800; font-size: 20px; color: var(--red); }
+.status-text.ok { color: var(--green); }
+.status-text.warn { color: var(--amber); }
+@media (max-width: 900px) {
+  .app-header { grid-template-columns: 1fr; }
+  .clock-box, .status-box { justify-self: start; text-align: left; justify-content: flex-start; }
+}
 
-/* Koneksi */
-.connbar { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
-.connbar label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+/* ---------- halaman ---------- */
+.page { max-width: 1600px; margin: 0 auto; padding: 12px 14px 90px; display: flex; flex-direction: column; gap: 10px; }
+.row-grid { display: grid; gap: 10px; align-items: start; }
+.row-grid.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.main-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 1100px) { .row-grid.two, .main-grid { grid-template-columns: 1fr; } }
 
-/* Kotak angka */
+/* ---------- bar koneksi ---------- */
+.connbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
+.connbar { align-items: center; }
+.connbar label.inline { flex-direction: row; align-items: center; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 700; letter-spacing: .04em; display: flex; }
+.connbar label.inline select { min-width: 150px; }
+.connbar-right { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.settings { position: relative; }
+.settings summary { list-style: none; }
+.settings summary::-webkit-details-marker { display: none; }
+.settings[open] summary { background: #e2e8f0; }
+.settings-pop {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 320px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(17, 24, 39, .12);
+  padding: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.settings-pop label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 16px; font-weight: 700; }
+
+/* ---------- 15 kartu (make_card di Python) ---------- */
+.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tcard { background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--c); padding: 5px 12px 6px; min-width: 0; }
+.tcard-title { color: var(--muted); font-weight: 700; font-size: 16px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcard-row { display: flex; align-items: baseline; gap: 6px; }
+.tcard-value { color: var(--c); font-size: 30px; font-weight: 700; line-height: 1.1; }
+.tcard-value.small { font-size: 25px; }
+.tcard-unit { color: var(--muted); font-size: 17px; }
+.cyan { --c: var(--cyan); } .green { --c: var(--green); } .amber { --c: var(--amber); }
+.red { --c: var(--red); } .blue { --c: var(--blue); } .magenta { --c: var(--magenta); }
+
+/* ---------- panel (make_panel di Python) ---------- */
+.panel, .card { background: var(--panel); border: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel-head, .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.panel-head h2, .card-head h2 { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 18px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.panel-head h2::before, .card-head h2::before { content: ""; width: 4px; height: 18px; background: var(--c, var(--cyan)); }
+.panel-head .muted, .card-head .muted { font-size: 16px; }
+.rocket3d { width: 100%; background: var(--view3d); overflow: hidden; }
+.rocket3d canvas { display: block; }
+.rocket-wrap { position: relative; }
+.ref-note { position: absolute; top: 8px; left: 10px; z-index: 1; color: var(--muted); font-size: 16px; }
+.section-title { margin: 14px 0 0; color: var(--muted); font-size: 18px; letter-spacing: .05em; border-top: 2px solid var(--border); padding-top: 12px; }
+
+/* tab Notebook di Python */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); }
+.tabs button { border: 1px solid var(--border); border-bottom: none; border-radius: 0; background: var(--panel2); color: var(--muted); font-size: 16px; padding: 0 18px; min-height: 40px; }
+.tabs button.on { background: var(--panel); color: var(--cyan); margin-bottom: -1px; border-bottom: 1px solid var(--panel); }
+.tab-body { display: flex; flex-direction: column; gap: 10px; }
+.gps-view { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- grafik ---------- */
+.chart-block { display: flex; flex-direction: column; gap: 4px; }
+.chart-title { font-weight: 800; letter-spacing: .04em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.chart-title .unit { color: var(--muted); font-weight: 400; font-size: 16px; }
+.chart-meta { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 16px; font-family: var(--mono); }
+.chart { width: 100%; background: var(--panel2); }
+.chart svg { display: block; }
+.axis { stroke: #374151; stroke-width: 2; }
+.axis-label { font-size: 19px; fill: var(--muted); font-family: var(--font); }
+.chart-empty { font-size: 19px; fill: #6b7280; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 16px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 18px; height: 4px; display: inline-block; }
+.legend i.dash { height: 0; border-top: 3px dashed; background: none; }
+.plots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.plot { border: 1px solid var(--soft); padding: 10px; }
+.plot-head { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.th-note { color: var(--amber); font-size: 16px; }
+
+/* ---------- GPS ---------- */
+.gps-canvas { width: 100%; background: var(--panel2); }
+.gps-canvas svg { display: block; }
+.map-label { font-size: 17px; font-weight: 700; fill: var(--text); font-family: var(--font); }
+.gps-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; align-items: center; }
+
+/* ---------- kotak angka di panel lomba ---------- */
 .tiles { display: flex; gap: 8px; flex-wrap: wrap; }
 .tiles > * { flex: 1 1 140px; }
 .tiles.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.tile { background: var(--bg); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+.tile { background: var(--panel2); padding: 8px 12px; min-width: 0; }
 
-/* Grafik */
-.chart { width: 100%; }
-.chart svg { display: block; }
-.axis { stroke: #374151; stroke-width: 2; }
-.axis-label { font-size: 19px; fill: var(--muted); font-family: Inter, sans-serif; }
-.chart-empty { font-size: 19px; fill: #6b7280; }
-.plots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.plot { border: 1px solid var(--soft); border-radius: 8px; padding: 10px; }
-.plot-head { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-.th-note { color: var(--warn); }
-.legend { display: flex; gap: 18px; color: var(--muted); }
-.legend span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 18px; height: 4px; display: inline-block; }
-
-/* Telemetri teks */
+/* telemetri teks */
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 6px 20px; }
-.fields-sep { grid-column: 1 / -1; border-top: 1px solid var(--soft); padding-top: 6px; color: var(--muted); font-family: Inter, sans-serif; }
+.fields-sep { grid-column: 1 / -1; border-top: 1px solid var(--soft); padding-top: 6px; color: var(--muted); font-family: var(--font); }
 
-/* Link */
-.events { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--soft); padding-top: 8px; }
+/* link */
+.events { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--soft); padding-top: 8px; font-size: 17px; }
 .event { overflow-wrap: anywhere; }
-.event.warn { color: var(--warn); }
-.event.error { color: var(--bad); font-weight: 700; }
+.event.warn { color: var(--amber); }
+.event.error { color: var(--red); font-weight: 700; }
 
-/* Perintah */
-.cmd-group { display: flex; flex-direction: column; gap: 8px; }
-.cmd-group.sep { border-top: 1px solid var(--soft); padding-top: 10px; }
-.chip.menunggu { background: var(--warn-bg); color: var(--warn); }
-.chip.terkonfirmasi { background: var(--ok-bg); color: var(--ok); }
-.chip.gagal { background: var(--bad-bg); color: var(--bad); }
-
-/* Suhu */
+/* suhu & status */
 .temp-now { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.chip { padding: 4px 12px; border-radius: 999px; font-weight: 700; }
-.chip.aman { background: var(--ok-bg); color: var(--ok); }
-.chip.waspada { background: var(--warn-bg); color: var(--warn); }
-.chip.bahaya { background: var(--bad-bg); color: var(--bad); }
-.scale { position: relative; height: 22px; margin: 6px 0 2px; border-radius: 4px; overflow: hidden; }
+.chip { padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 17px; }
+.chip.aman, .chip.terkonfirmasi { background: var(--ok-bg); color: var(--ok); }
+.chip.waspada, .chip.menunggu { background: var(--warn-bg); color: var(--warn); }
+.chip.bahaya, .chip.gagal { background: var(--bad-bg); color: var(--bad); }
+.scale { position: relative; height: 22px; margin: 6px 0 2px; overflow: hidden; }
 .scale .seg { position: absolute; top: 0; bottom: 0; }
 .seg.aman { background: #bbf7d0; } .seg.waspada { background: #fed7aa; } .seg.bahaya { background: #fecaca; }
 .scale .marker { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--text); }
@@ -127,9 +201,23 @@ button.danger { background: var(--bad-bg); border-color: var(--bad); color: var(
 .th-form input { width: 100%; }
 .th-form .row, .th-form .error { grid-column: 1 / -1; }
 
-/* Log */
-.table-wrap { overflow-x: auto; border: 1px solid var(--soft); border-radius: 8px; }
+/* perintah */
+.cmd-group { display: flex; flex-direction: column; gap: 8px; }
+.cmd-group.sep { border-top: 1px solid var(--soft); padding-top: 10px; }
+
+/* log */
+.table-wrap { overflow-x: auto; border: 1px solid var(--soft); }
 table { width: 100%; border-collapse: collapse; font-size: 19px; min-width: 1000px; }
-th { background: var(--bg); color: var(--muted); text-align: left; padding: 8px 12px; }
+th { background: var(--panel2); color: var(--muted); text-align: left; padding: 8px 12px; }
 td { padding: 6px 12px; border-top: 1px solid var(--soft); }
 tr.missing { background: var(--warn-bg); }
+
+/* ---------- footer (status bar Python) ---------- */
+.app-footer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  background: var(--header); border-top: 1px solid var(--border);
+  display: flex; flex-wrap: wrap; gap: 4px 26px; align-items: center;
+  padding: 8px 22px; font-family: var(--mono); font-size: 17px; color: var(--muted);
+}
+.app-footer b { color: var(--text); }
+.app-footer .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }

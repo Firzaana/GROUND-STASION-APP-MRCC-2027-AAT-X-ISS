@@ -1,47 +1,33 @@
+// Header persis cansatv3.py: judul + subjudul di kiri, MISSION TIME di tengah, lampu + status di kanan.
 import type { PacketEntry, Status } from "../types";
-import { STATES } from "../types";
 
 type Props = { online: boolean; status: Status | null; last: PacketEntry | null; now: number };
 
-const STALE_SECONDS = 3; // lebih dari 3 detik tanpa paket = data berhenti
+const STALE_SECONDS = 2.5; // 1 Hz lewat radio: anggap putus kalau 2,5 s tanpa paket
 
 export function Header({ online, status, last, now }: Props) {
-  const stats = status?.stats;
-  const age = stats?.last_rx_time ? now - stats.last_rx_time : null;
+  const age = status?.stats?.last_rx_time ? now - status.stats.last_rx_time : null;
 
   let link: { cls: string; text: string };
-  if (!online) link = { cls: "bad", text: "Backend tidak tersambung" };
-  else if (!status?.connected) link = { cls: "idle", text: "Belum terhubung ke radio" };
-  else if (age === null) link = { cls: "warn", text: "Menunggu paket pertama…" };
-  else if (age > STALE_SECONDS) link = { cls: "bad", text: `Data berhenti · ${age.toFixed(0)} s` };
-  else link = { cls: "ok", text: `Terhubung · ${status.mode === "sim" ? "Simulator" : status.port} · 1 Hz` };
-
-  const v = last?.values;
-  const tStatus = stats?.temp_status;
-  const mode = v?.MODE === "S" ? "SIM" : v?.MODE === "F" ? "FLIGHT" : "—";
+  if (!online) link = { cls: "bad", text: "SERVER OFFLINE" };
+  else if (!status?.connected) link = { cls: "bad", text: "OFFLINE" };
+  else if (age === null || age > STALE_SECONDS) link = { cls: "warn", text: "WAITING FOR DATA" };
+  else link = { cls: "ok pulse", text: "LINK ACTIVE" };
 
   return (
-    <header className="card header">
-      <div className="title">
-        <h1>Ground Station CanSat</h1>
-        <span className="muted">MRCC · Roket 1 km + CanSat · Team ID <b className="mono">{status?.team_id ?? "—"}</b></span>
+    <header className="app-header">
+      <div className="title-box">
+        <h1><span className="accent">CANSAT</span> GROUND STATION</h1>
+        <div className="sub">LIVE TELEMETRY · ATTITUDE · ALTITUDE · GPS</div>
       </div>
-      <div className={`pill ${link.cls}`}><span className="dot" />{link.text}</div>
-      {tStatus && v?.TEMPERATURE != null && (
-        <div className={`pill ${tStatus === "aman" ? "ok" : tStatus === "waspada" ? "warn" : "bad"}`}>
-          <span className="dot" />Suhu CanSat {v.TEMPERATURE.toFixed(1)} °C · {tStatus[0].toUpperCase() + tStatus.slice(1)}
-        </div>
-      )}
-      <div className="metrics">
-        <div><div className="muted">Mission time (UTC)</div><div className="mono big">{v?.MISSION_TIME ?? "--:--:--"}</div></div>
-        <div><div className="muted">Mode</div><div className="mono big">{mode}</div></div>
-        <div><div className="muted">Paket diterima</div><div className="mono big">{stats?.received ?? 0}</div></div>
-        <div><div className="muted">Paket hilang</div><div className="mono big lost">{stats?.lost ?? 0}</div></div>
+      <div className="clock-box">
+        <div className="sub">MISSION TIME</div>
+        <div className="clock mono">{last?.values.MISSION_TIME ?? "--:--:--"}</div>
       </div>
-      <ol className="states" aria-label="State flight software">
-        {STATES.map((s) => <li key={s} className={v?.STATE === s ? "active" : ""}>{s}</li>)}
-        {v && !STATES.includes(v.STATE) && <li className="active">{v.STATE}</li>}
-      </ol>
+      <div className="status-box">
+        <span className={`led ${link.cls}`} aria-hidden="true" />
+        <span className={`status-text ${link.cls}`}>{link.text}</span>
+      </div>
     </header>
   );
 }

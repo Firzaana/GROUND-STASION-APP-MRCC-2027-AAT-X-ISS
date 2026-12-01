@@ -34,7 +34,7 @@ flowchart LR
 | Telemetri lengkap (teks) dan log paket dengan penanda paket hilang | Sudah |
 | Perintah ke CanSat (CX, CAL, ST, SIM/SIMP dari file CSV, buzzer) + konfirmasi CMD_ECHO | Sudah |
 | Firmware CanSat (paket 1 Hz lewat E32) dan jembatan ground station | Sudah dikompilasi, belum diuji di hardware |
-| Orientasi 3D | Belum |
+| Orientasi 3D (dashboard desktop `ground-station/desktop/cansatv3.py`, model roket) | Sudah, di dashboard desktop |
 | Peta GPS offline | Belum |
 | Replay penerbangan dari CSV | Belum |
 
