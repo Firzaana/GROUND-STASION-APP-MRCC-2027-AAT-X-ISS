@@ -20,6 +20,9 @@ export function Footer({ status, last, events }: { status: Status | null; last: 
         MPU {last ? (mpuOk ? "OK" : "FAIL") : "--"}   BMP {last ? (bmpOk ? "OK" : "FAIL") : "--"}
       </span>
       <span>MAP: --</span>
+      {status?.connected && status.period_ms < 1000 && (
+        <span className="warn-text">LAJU {status.period_ms} ms (LATIHAN)</span>
+      )}
       <span>CSV: <b className="mono">{csv ? `${csv} (${status?.csv_rows})` : "--"}</b></span>
       <span>STATE <b className="mono">{v?.STATE ?? "--"}</b>  ECHO <b className="mono">{v?.CMD_ECHO || "--"}</b></span>
       {temp && v?.TEMPERATURE != null && (

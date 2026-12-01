@@ -160,3 +160,29 @@ def test_simulator_drops_some_packets():
     sim = Simulator(SimConfig(seed=2, loss_probability=0.5))
     results = [sim.next_packet(now=0)[0] for _ in range(100)]
     assert 20 < sum(r is None for r in results) < 80
+
+
+def test_tracker_descent_rate_in_fast_mode():
+    # 20 ms: altitude turun 0,1 m tiap paket = 5 m/s
+    t = Tracker()
+    t.reset(period=0.02)
+    for i in range(200):
+        t.on_packet(_pkt(i + 1, alt=500.0 - 0.1 * i), i * 0.02)
+    assert t.descent_rate == pytest.approx(5.0)
+
+
+def test_csv_logger_falls_back_when_old_file_is_locked(tmp_path, monkeypatch):
+    # Windows: file yang dibuka Excel tidak bisa dipindah -> jangan gagal, tulis ke nama lain
+    (tmp_path / "Flight_1000.csv").write_bytes(b"lama\r\n")
+    from pathlib import Path
+
+    def locked(self, target):
+        raise PermissionError("dipakai proses lain")
+
+    monkeypatch.setattr(Path, "replace", locked)
+    log = CsvLogger(tmp_path, "1000")
+    log.open()
+    log.write(SAMPLE)
+    log.close()
+    assert log.path.name.startswith("Flight_1000_") and log.warning
+    assert (tmp_path / "Flight_1000.csv").read_bytes() == b"lama\r\n"

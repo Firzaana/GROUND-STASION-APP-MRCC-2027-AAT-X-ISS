@@ -39,7 +39,8 @@ class Hub:
         self.thresholds = TempThresholds()
         self._load_config()
         self.tracker = Tracker(self.thresholds)
-        self.history: deque[dict] = deque(maxlen=900)  # ±15 menit pada 1 Hz
+        self.period = 1.0  # selang antar paket (detik): 1,0 lomba, 0,02 latihan
+        self.history: deque[dict] = deque(maxlen=900)  # ±15 menit pada 1 Hz, ±1 menit pada 20 ms
         self.events: deque[dict] = deque(maxlen=100)
         self.clients: set[WebSocket] = set()
         self.link = None
@@ -97,6 +98,7 @@ class Hub:
             "mode": self.mode,
             "port": self.port,
             "radio": self.radio,
+            "period_ms": round(self.period * 1000),
             "team_id": self.team_id,
             "command": self.commands.current.as_dict() if self.commands.current else None,
             "sim": {"name": self.sim_name, "count": len(self.sim_profile), "sent": self.sim_index,
@@ -130,7 +132,7 @@ class Hub:
             self.history.append({"kind": "missing", "count": c, "time": now})
         entry = {"kind": "packet", "values": pkt.values, "rssi": rssi, "snr": snr,
                  "time": now, "warnings": pkt.warnings,
-                 "orientation": self.orient.update(pkt.values)}
+                 "orientation": self.orient.update(pkt.values, self.period)}
         self.history.append(entry)
         await self.broadcast({"type": "packet", "packet": entry, "missing": missing,
                               "status": self.status()})
@@ -145,10 +147,11 @@ class Hub:
             await self.broadcast({"type": "status", "status": self.status()})
 
     async def connect(self, mode: str, port: str | None, baud: int, radio: str,
-                      speed: float) -> None:
+                      speed: float, period_ms: int = 1000) -> None:
         await self.disconnect()
+        period = period_ms / 1000
         if mode == "sim":
-            self.link = SimLink(Simulator(SimConfig(team_id=self.team_id)), speed=speed)
+            self.link = SimLink(Simulator(SimConfig(team_id=self.team_id)), speed=speed, period=period)
             folder = self.data_dir / "simulasi"
         else:
             if not port:
@@ -160,8 +163,9 @@ class Hub:
             folder = self.data_dir / "flight"
         self.mode, self.port = mode, port
         self.radio = "sim" if mode == "sim" else radio
-        self.tracker.reset()
-        self.history.clear()
+        self.period = period
+        self.tracker.reset(period)
+        self.history = deque(maxlen=900 if period >= 1 else 3000)
         self.last_values = None
         self.commands = CommandTracker()
         self.orient.reset()
@@ -171,6 +175,8 @@ class Hub:
         self.cmd_task = asyncio.create_task(self._watch_commands())
         await self.note(f"Terhubung: {'simulator' if mode == 'sim' else port}. "
                         f"CSV: {self.logger.path}")
+        if self.logger.warning:
+            await self.note(self.logger.warning, "warn")
         await self.broadcast({"type": "reset", "status": self.status()})
 
     # ---------- perintah ke CanSat ----------
@@ -217,7 +223,7 @@ class Hub:
         self.simp_task = asyncio.create_task(self._simp_loop())
 
     async def _simp_loop(self) -> None:
-        interval = getattr(self.link, "interval", 1.0)  # simulator yang dipercepat ikut dipercepat
+        interval = getattr(self.link, "second", 1.0)  # 1 detik misi; simulator yang dipercepat ikut dipercepat
         await self.note(f"Mulai kirim tekanan simulasi: {len(self.sim_profile)} nilai, 1 per detik")
         while self.sim_index < len(self.sim_profile):
             line, _ = build_command(self.team_id, "SIMP", str(self.sim_profile[self.sim_index]))
@@ -275,6 +281,9 @@ class ConnectReq(BaseModel):
     baud: int = 115200
     radio: Literal["rak3172", "raw"] = "rak3172"
     speed: float = 1.0
+    # selang antar paket: 1000 ms = laju lomba (1 Hz), 20 ms = latihan/kalibrasi (50 paket/detik).
+    # Untuk port serial, firmware harus mengirim dengan laju yang sama.
+    period_ms: Literal[1000, 20] = 1000
 
 
 class CommandReq(BaseModel):
@@ -305,7 +314,7 @@ async def get_ports():
 
 @app.post("/api/connect")
 async def post_connect(req: ConnectReq):
-    await hub.connect(req.mode, req.port, req.baud, req.radio, req.speed)
+    await hub.connect(req.mode, req.port, req.baud, req.radio, req.speed, req.period_ms)
     return hub.status()
 
 

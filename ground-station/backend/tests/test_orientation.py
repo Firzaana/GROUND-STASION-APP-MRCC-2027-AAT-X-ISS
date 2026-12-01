@@ -43,3 +43,12 @@ def test_missing_accelerometer_returns_none():
     v = pkt(1)
     v["ACCEL_R"] = None
     assert OrientationFilter().update(v) is None
+
+
+def test_fast_mode_uses_packet_period():
+    # mode latihan 20 ms: 50 paket x 10 deg/s x 0,02 s = 10 deg
+    f = OrientationFilter()
+    f.update(pkt(1), period=0.02)
+    for c in range(2, 52):
+        o = f.update(pkt(c, gyro=(0, 0, 10.0)), period=0.02)
+    assert o["yaw"] == pytest.approx(10.0)

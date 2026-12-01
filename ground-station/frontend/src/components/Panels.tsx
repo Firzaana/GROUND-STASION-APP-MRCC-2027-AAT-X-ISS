@@ -1,5 +1,5 @@
 // Panel-panel dashboard. Semua data berasal dari paket yang diterima; tidak ada angka karangan.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api, fmt } from "../useGroundStation";
 import type { Entry, GsEvent, PacketEntry, Stats, Thresholds, Values } from "../types";
 import { LineChart } from "./LineChart";
@@ -41,17 +41,19 @@ export function AltitudePanel({ pkts, stats }: { pkts: PacketEntry[]; stats?: St
 // ---------- Grafik real time ----------
 export function PlotsPanel({ pkts, thresholds }: { pkts: PacketEntry[]; thresholds?: Thresholds }) {
   const last = pkts.at(-1)?.values;
-  const plots: { title: string; value: string; series: { values: (number | null)[]; color: string }[]; th?: number }[] = [
+  const warnHigh = thresholds?.warn_high;
+  // Disimpan (memo) supaya grafik hanya dihitung ulang saat ada paket baru.
+  const plots: { title: string; value: string; series: { values: (number | null)[]; color: string }[]; th?: number }[] = useMemo(() => [
     { title: "Tegangan baterai", value: `${fmt(last?.VOLTAGE)} V`, series: [{ values: col(pkts, "VOLTAGE"), color: ACCENT }] },
     { title: "Arus baterai", value: `${fmt(last?.CURRENT, 2)} A`, series: [{ values: col(pkts, "CURRENT"), color: ACCENT }] },
     { title: "Percepatan R/P/Y", value: "m/s²", series: [
       { values: col(pkts, "ACCEL_R"), color: AXIS.r }, { values: col(pkts, "ACCEL_P"), color: AXIS.p },
       { values: col(pkts, "ACCEL_Y"), color: AXIS.y }] },
     { title: "Suhu (TMP117)", value: `${fmt(last?.TEMPERATURE)} °C`, series: [{ values: col(pkts, "TEMPERATURE"), color: ACCENT }],
-      th: thresholds?.warn_high },
+      th: warnHigh },
     { title: "Tekanan (BME280)", value: `${fmt(last?.PRESSURE)} kPa`, series: [{ values: col(pkts, "PRESSURE"), color: ACCENT }] },
     { title: "Kelembaban (BME280)", value: `${fmt(last?.HUMIDITY, 0)} %RH`, series: [{ values: col(pkts, "HUMIDITY"), color: ACCENT }] },
-  ];
+  ], [pkts, last, warnHigh]);
   return (
     <section className="card">
       <div className="card-head"><h2>Grafik sensor</h2><span className="muted">satuan SI · ±15 menit terakhir · gyro & altitude di LIVE DATA</span></div>

@@ -15,19 +15,34 @@ OnNote = Callable[[str], Awaitable[None]]
 
 
 class SimLink:
-    """CanSat palsu. speed > 1 mempercepat waktu (1 paket = 1 detik misi)."""
+    """CanSat palsu.
 
-    def __init__(self, sim: Simulator, speed: float = 1.0):
+    period = selang antar paket dalam waktu misi (1,0 s = laju lomba; 0,02 s = latihan/kalibrasi).
+    speed > 1 mempercepat waktu misi (putar cepat).
+    """
+
+    def __init__(self, sim: Simulator, speed: float = 1.0, period: float = 1.0):
         self.sim = sim
-        self.interval = 1.0 / max(speed, 0.01)
+        self.period = period
+        self.speed = max(speed, 0.01)
+        self.interval = period / self.speed  # selang nyata antar paket
+        self.second = 1.0 / self.speed       # satu detik misi dalam waktu nyata (untuk SIMP)
 
     async def run(self, on_rx: OnRx, on_note: OnNote) -> None:
-        await on_note("Simulator aktif: paket palsu 1 Hz")
+        rate = "1 Hz" if self.period >= 1 else f"{self.period * 1000:.0f} ms ({1 / self.period:.0f} paket/detik)"
+        await on_note(f"Simulator aktif: paket palsu {rate}")
+        loop = asyncio.get_running_loop()
+        due = loop.time()
         while True:
-            text, rssi, snr = self.sim.next_packet(dt=1.0)
+            text, rssi, snr = self.sim.next_packet(dt=self.period)
             if text is not None:
                 await on_rx(text, rssi, snr)
-            await asyncio.sleep(self.interval)
+            # jadwal tetap (bukan jeda tetap) supaya 20 ms tidak molor karena waktu proses paket
+            due += self.interval
+            delay = due - loop.time()
+            if delay < -0.5:
+                due = loop.time()  # tertinggal jauh (laptop sibuk): mulai lagi, jangan kejar-kejaran
+            await asyncio.sleep(max(0.0, delay))
 
     async def send(self, text: str) -> None:
         self.sim.handle_command(text)

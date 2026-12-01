@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Entry, GsEvent, PacketEntry, Status } from "./types";
 
-const MAX_ENTRIES = 900; // ±15 menit pada 1 Hz
+const MAX_ENTRIES = 3000; // ±50 menit pada 1 Hz, ±1 menit pada mode latihan 20 ms
+const FLUSH_MS = 40;      // paket yang datang rapat (20 ms) digambar bersama, ±25 kali per detik
 
 export type GsState = {
   online: boolean; // WebSocket ke backend tersambung
@@ -27,9 +28,24 @@ export function useGroundStation(): GsState {
         setState((s) => ({ ...s, online: false }));
         if (!closed) retry.current = window.setTimeout(connect, 1500);
       };
+      // Pesan dikumpulkan dulu lalu diterapkan bersama. Pada 1 Hz ini hanya menunda ±40 ms;
+      // pada 50 paket/detik React tidak perlu menggambar ulang seluruh halaman 50 kali per detik.
       ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data);
-        setState((s) => {
+        queue.push(JSON.parse(ev.data));
+        if (!timer) timer = window.setTimeout(flush, FLUSH_MS);
+      };
+    };
+
+    let queue: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    let timer = 0;
+    const flush = () => {
+      timer = 0;
+      const msgs = queue;
+      queue = [];
+      setState((s0) => msgs.reduce(apply, s0));
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const apply = (s: GsState, msg: any): GsState => {
           switch (msg.type) {
             case "snapshot":
               return { ...s, status: msg.status, entries: msg.history, events: msg.events };
@@ -37,7 +53,8 @@ export function useGroundStation(): GsState {
               return { ...s, status: msg.status, entries: [] };
             case "packet": {
               const missing: Entry[] = msg.missing.map((c: number) => ({ kind: "missing", count: c, time: msg.packet.time }));
-              const entries = [...s.entries, ...missing, msg.packet].slice(-MAX_ENTRIES);
+              const entries = s.entries.concat(missing, [msg.packet]);
+              if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
               return { ...s, status: msg.status, entries };
             }
             case "status":
@@ -47,13 +64,12 @@ export function useGroundStation(): GsState {
             default:
               return s;
           }
-        });
-      };
     };
 
     connect();
     return () => {
       closed = true;
+      window.clearTimeout(timer);
       window.clearTimeout(retry.current);
       ws?.close();
     };

@@ -30,16 +30,19 @@ class OrientationFilter:
     def reset_yaw(self) -> None:
         self.yaw = 0.0
 
-    def update(self, v: dict) -> dict | None:
-        """Perbarui dari satu paket; kembalikan sudut & besaran turunan, atau None kalau accel kosong."""
+    def update(self, v: dict, period: float = 1.0) -> dict | None:
+        """Perbarui dari satu paket; kembalikan sudut & besaran turunan, atau None kalau accel kosong.
+
+        period = selang antar paket (detik): 1,0 saat lomba, 0,02 di mode latihan 20 ms.
+        """
         ax, ay, az = v.get("ACCEL_R"), v.get("ACCEL_P"), v.get("ACCEL_Y")
         gx, gy, gz = v.get("GYRO_R"), v.get("GYRO_P"), v.get("GYRO_Y")  # °/s
         count = v.get("PACKET_COUNT")
 
-        # 1 Hz: selisih nomor paket = selisih detik
+        # selisih nomor paket x periode = selisih waktu (paket hilang ikut terhitung)
         dt = None
         if self.last_count is not None and isinstance(count, int) and count > self.last_count:
-            dt = float(count - self.last_count)
+            dt = float(count - self.last_count) * period
         self.last_count = count if isinstance(count, int) else None
 
         if not all(_num(a) for a in (ax, ay, az)):

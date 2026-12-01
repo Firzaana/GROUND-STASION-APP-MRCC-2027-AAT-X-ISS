@@ -17,6 +17,7 @@ export function ConnectionBar({ status, onSetHome, onClearTrack, onClearGraph }:
   const [radio, setRadio] = useState<"raw" | "rak3172">("raw");
   const [baud, setBaud] = useState(115200);
   const [speed, setSpeed] = useState(1);
+  const [periodMs, setPeriodMs] = useState<1000 | 20>(1000);
   const [teamId, setTeamId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +30,9 @@ export function ConnectionBar({ status, onSetHome, onClearTrack, onClearGraph }:
       const list = await api<Port[]>("/api/ports");
       setPorts(list);
       if (!port || (port !== "__sim" && !list.some((p) => p.device === port))) {
-        setPort(list.find((p) => p.device === "COM5")?.device ?? list[0]?.device ?? "__sim");
+        // port Bluetooth bawaan Windows bukan ESP/radio; kalau tidak ada port lain, pilih simulator
+        const usb = list.filter((p) => !/bluetooth/i.test(p.description));
+        setPort(usb.find((p) => p.device === "COM5")?.device ?? usb[0]?.device ?? "__sim");
       }
     } catch (e) { setError((e as Error).message); }
   };
@@ -45,7 +48,8 @@ export function ConnectionBar({ status, onSetHome, onClearTrack, onClearGraph }:
     }
     await api("/api/connect", {
       method: "POST",
-      body: JSON.stringify({ mode: isSim ? "sim" : "serial", port: isSim ? null : port, baud, radio, speed }),
+      body: JSON.stringify({ mode: isSim ? "sim" : "serial", port: isSim ? null : port, baud, radio, speed,
+        period_ms: isSim ? periodMs : 1000 }),
     });
   });
 
@@ -53,7 +57,7 @@ export function ConnectionBar({ status, onSetHome, onClearTrack, onClearGraph }:
     <section className="connbar" aria-label="Koneksi">
       <label className="inline">PORT
         <select value={port} disabled={connected} onChange={(e) => setPort(e.target.value)} className="mono">
-          {ports.map((p) => <option key={p.device} value={p.device}>{p.device}</option>)}
+          {ports.map((p) => <option key={p.device} value={p.device}>{p.device}{/bluetooth/i.test(p.description) ? " (Bluetooth)" : ""}</option>)}
           <option value="__sim">SIMULATOR</option>
         </select>
       </label>
@@ -73,6 +77,12 @@ export function ConnectionBar({ status, onSetHome, onClearTrack, onClearGraph }:
           <label>Baud
             <select value={baud} disabled={connected} onChange={(e) => setBaud(Number(e.target.value))}>
               {[9600, 57600, 115200].map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </label>
+          <label>Laju data simulator
+            <select value={periodMs} disabled={connected} onChange={(e) => setPeriodMs(Number(e.target.value) as 1000 | 20)}>
+              <option value={1000}>1 Hz (sama dengan lomba)</option>
+              <option value={20}>20 ms · 50 paket/detik (latihan & kalibrasi)</option>
             </select>
           </label>
           <label>Kecepatan simulator

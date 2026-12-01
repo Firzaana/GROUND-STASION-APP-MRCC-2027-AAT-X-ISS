@@ -16,6 +16,18 @@ import { packetsOnly, useGroundStation, useNow } from "./useGroundStation";
 
 const MIN_SATS = 4;
 
+const MAX_CHART_POINTS = 750;
+
+/** Grafik cukup ±750 titik: di mode 20 ms (3000 paket) diambil tiap paket ke-k, ditambah paket terakhir. */
+const thin = (pkts: PacketEntry[]) => {
+  const k = Math.ceil(pkts.length / MAX_CHART_POINTS);
+  if (k <= 1) return pkts;
+  const out = pkts.filter((p) => (p.values.PACKET_COUNT ?? 0) % k === 0);
+  const last = pkts[pkts.length - 1];
+  if (out[out.length - 1] !== last) out.push(last);
+  return out;
+};
+
 const goodFix = (p: PacketEntry) => {
   const { GPS_LATITUDE: lat, GPS_LONGITUDE: lon, GPS_SATS: sats } = p.values;
   return lat != null && lon != null && (sats ?? 0) >= MIN_SATS && !(lat === 0 && lon === 0);
@@ -32,7 +44,7 @@ export default function App() {
   const [graphAfter, setGraphAfter] = useState(0); // CLEAR GRAPH
 
   const all = useMemo(() => packetsOnly(entries), [entries]);
-  const pkts = useMemo(() => all.filter((p) => p.time >= graphAfter), [all, graphAfter]);
+  const pkts = useMemo(() => thin(all.filter((p) => p.time >= graphAfter)), [all, graphAfter]);
   const last = all.at(-1) ?? null;
   const stats = status?.stats;
 
@@ -53,6 +65,7 @@ export default function App() {
   const dist = cur && gps.home ? distance(cur, gps.home) : null;
   const linkRate = status?.connected ? all.filter((p) => p.time > now - 5).length / 5 : null;
   const o = last?.orientation;
+  const smooth = (status?.period_ms ?? 1000) >= 1000; // efek halus hanya untuk laju 1 Hz
 
   return (
     <>
@@ -62,14 +75,14 @@ export default function App() {
           onSetHome={() => setHomeAfter(Date.now() / 1000)}
           onClearTrack={() => setTrackAfter(Date.now() / 1000)}
           onClearGraph={() => setGraphAfter(Date.now() / 1000)} />
-        <Cards last={last} linkRate={linkRate} distFromHome={dist} />
+        <Cards last={last} linkRate={linkRate} distFromHome={dist} smooth={smooth} />
 
         <div className="main-grid">
           <section className="panel">
             <div className="panel-head cyan"><h2>ATTITUDE · 3D ORIENTATION</h2></div>
             <div className="rocket-wrap">
               <span className="ref-note">REF: UP = +Z (NOSE UP)</span>
-              <Rocket3D roll={o?.roll ?? 0} pitch={o?.pitch ?? 0} yaw={o?.yaw ?? 0} height={340} />
+              <Rocket3D roll={o?.roll ?? 0} pitch={o?.pitch ?? 0} yaw={o?.yaw ?? 0} height={340} smooth={smooth} />
             </div>
           </section>
           <LiveData pkts={pkts} track={gps.track} home={gps.home} last={last} />

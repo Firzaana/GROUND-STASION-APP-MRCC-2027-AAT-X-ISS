@@ -186,9 +186,10 @@ function buildReference() {
   return g;
 }
 
-type Props = { roll: number; pitch: number; yaw: number; height?: number };
+// smooth = false di mode latihan 20 ms: data sudah rapat, roket langsung mengikuti paket
+type Props = { roll: number; pitch: number; yaw: number; height?: number; smooth?: boolean };
 
-export function Rocket3D({ roll, pitch, yaw, height = 420 }: Props) {
+export function Rocket3D({ roll, pitch, yaw, height = 420, smooth = true }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const state = useRef<{ renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; rocket: THREE.Group } | null>(null);
 
@@ -246,18 +247,42 @@ export function Rocket3D({ roll, pitch, yaw, height = 420 }: Props) {
     };
   }, [height]);
 
+  // Paket datang 1 Hz. Supaya roket tidak melompat sekali per detik, orientasi tampilan
+  // bergerak halus (slerp) menuju orientasi paket terbaru; nilai akhirnya tetap persis data paket.
+  const target = useRef<THREE.Quaternion | null>(null);
+  const raf = useRef(0);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
   useEffect(() => {
     const s = state.current;
     if (!s) return;
     // sama dengan get_rotation() di Python: R = Rz(yaw) · Ry(pitch) · Rx(roll)
-    s.rocket.rotation.set(
-      THREE.MathUtils.degToRad(roll),
-      THREE.MathUtils.degToRad(pitch),
-      THREE.MathUtils.degToRad(yaw),
-      "ZYX",
-    );
-    s.renderer.render(s.scene, s.camera);
-  }, [roll, pitch, yaw]);
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      THREE.MathUtils.degToRad(roll), THREE.MathUtils.degToRad(pitch), THREE.MathUtils.degToRad(yaw), "ZYX"));
+    const first = target.current === null;
+    target.current = q;
+    if (first || !smooth || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      s.rocket.quaternion.copy(q);
+      s.renderer.render(s.scene, s.camera);
+      return;
+    }
+    if (raf.current) return; // animasi sedang berjalan, cukup ganti tujuannya
+    let last = performance.now();
+    const step = (t: number) => {
+      const st = state.current, goal = target.current;
+      if (!st || !goal) { raf.current = 0; return; }
+      const dt = Math.min(0.1, (t - last) / 1000);
+      last = t;
+      st.rocket.quaternion.slerp(goal, 1 - Math.exp(-dt / 0.2)); // ±95% dalam 0,6 s
+      if (st.rocket.quaternion.angleTo(goal) < 0.002) st.rocket.quaternion.copy(goal);
+      st.renderer.render(st.scene, st.camera);
+      raf.current = st.rocket.quaternion.equals(goal) ? 0 : requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  }, [roll, pitch, yaw, smooth]);
 
   return <div ref={host} className="rocket3d" style={{ height }} role="img"
     aria-label={`Model 3D CanSat: roll ${roll.toFixed(1)}°, pitch ${pitch.toFixed(1)}°, yaw ${yaw.toFixed(1)}°`} />;

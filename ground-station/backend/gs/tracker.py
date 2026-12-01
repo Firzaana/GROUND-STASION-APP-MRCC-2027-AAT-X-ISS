@@ -31,12 +31,14 @@ class Tracker:
         self.thresholds = thresholds or TempThresholds()
         self.reset()
 
-    def reset(self) -> None:
+    def reset(self, period: float = 1.0) -> None:
+        self.period = period       # selang antar paket (detik): 1,0 lomba, 0,02 latihan
         self.received = 0          # paket yang benar-benar sampai (aturan G16)
         self.lost = 0              # dari lompatan PACKET_COUNT
         self.rejected = 0          # paket rusak (gagal di-parse)
         self.last_count: int | None = None
-        self._alts: deque[tuple[int, float]] = deque(maxlen=3)  # (PACKET_COUNT, altitude)
+        # (PACKET_COUNT, altitude): 3 paket pada 1 Hz, +-2 detik pada laju lebih rapat
+        self._alts: deque[tuple[int, float]] = deque(maxlen=max(3, round(2 / period) + 1))
         self.apogee: float | None = None
         self.descent_rate: float | None = None
         self.temp_min: float | None = None
@@ -68,9 +70,9 @@ class Tracker:
             self._alts.append((count, alt))
             c0, a0 = self._alts[0]
             if count > c0:
-                # rata-rata 3 paket terakhir (1 Hz: selisih nomor paket = selisih detik)
-                # supaya noise barometer tidak membuat angkanya loncat-loncat
-                self.descent_rate = round((a0 - alt) / (count - c0), 2)
+                # rata-rata beberapa paket terakhir supaya noise barometer tidak membuat angkanya
+                # loncat-loncat; selisih nomor paket x periode = selisih detik
+                self.descent_rate = round((a0 - alt) / ((count - c0) * self.period), 2)
         self.last_count = count
 
         t = v.get("TEMPERATURE")

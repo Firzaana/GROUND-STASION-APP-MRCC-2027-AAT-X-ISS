@@ -92,6 +92,7 @@ export type Status = {
   mode: "sim" | "serial" | null;
   port: string | null;
   radio: "sim" | "rak3172" | "raw" | null;
+  period_ms: number; // selang antar paket: 1000 = lomba (1 Hz), 20 = latihan
   team_id: string;
   command: CommandState | null;
   sim: SimState;
