@@ -116,13 +116,20 @@ export function TelemetryText({ last, now }: { last: PacketEntry | null; now: nu
 }
 
 // ---------- Link & sensor ----------
-export function LinkPanel({ stats, events }: { stats?: Stats; events: GsEvent[] }) {
+const RADIO_LABEL = {
+  sim: "Simulator",
+  rak3172: "RAK3172 · LoRa 921.5 MHz",
+  raw: "Radio teks (mis. E32) · RSSI/SNR tidak dilaporkan",
+} as const;
+
+export function LinkPanel({ stats, events, radio }: { stats?: Stats; events: GsEvent[]; radio: keyof typeof RADIO_LABEL | null }) {
+  const noSignalInfo = radio === "raw";
   return (
     <section className="card">
-      <div className="card-head"><h2>Link &amp; sensor</h2><span className="muted">RAK3172 · LoRa 921.5 MHz</span></div>
+      <div className="card-head"><h2>Link &amp; sensor</h2><span className="muted">{radio ? RADIO_LABEL[radio] : "belum terhubung"}</span></div>
       <div className="tiles three">
-        <Tile label="RSSI" value={`${fmt(stats?.rssi, 0)} dBm`} />
-        <Tile label="SNR" value={`${fmt(stats?.snr, 0)} dB`} />
+        <Tile label="RSSI" value={noSignalInfo ? "n/a" : `${fmt(stats?.rssi, 0)} dBm`} />
+        <Tile label="SNR" value={noSignalInfo ? "n/a" : `${fmt(stats?.snr, 0)} dB`} />
         <Tile label="Packet loss" value={`${fmt(stats?.loss_percent)}%`} />
       </div>
       <div className="muted">Paket rusak/ditolak: <b className="mono">{stats?.rejected ?? 0}</b></div>

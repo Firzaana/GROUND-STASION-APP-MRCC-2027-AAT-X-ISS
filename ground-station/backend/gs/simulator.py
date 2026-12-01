@@ -53,6 +53,48 @@ class Simulator:
         self.voltage = 8.2
         self.cmd_echo = "CXON"
         self.start_wall = time.time()  # waktu misi = mulai + detik simulasi (ikut dipercepat)
+        self.tx_on = True              # simulator dimulai seolah CX ON sudah dikirim
+        self.sim_enabled = False
+        self.sim_active = False
+        self.sim_pressure: float | None = None  # Pa, dari perintah SIMP
+        self.time_base: tuple[int, float] | None = None  # (detik dalam hari, t saat ST)
+
+    # ---------- perintah dari ground station (meniru firmware) ----------
+    def handle_command(self, line: str) -> bool:
+        parts = [p.strip().upper() for p in line.strip().split(",")]
+        if len(parts) < 3 or parts[0] != "CMD" or parts[1] != self.cfg.team_id.upper():
+            return False
+        cmd, args = parts[2], parts[3:]
+        a = args[0] if args else ""
+        ok = True
+        if cmd == "CX" and a in ("ON", "OFF"):
+            self.tx_on = a == "ON"
+        elif cmd == "ST" and (a == "GPS" or len(a) == 8):
+            if a == "GPS":
+                sod = int(time.time()) % 86400
+            else:
+                h, m, s = (int(x) for x in a.split(":"))
+                sod = h * 3600 + m * 60 + s
+            self.time_base = (sod, self.t)
+        elif cmd == "CAL":
+            self.count = 0
+        elif cmd == "SIM" and a == "ENABLE":
+            self.sim_enabled = True
+        elif cmd == "SIM" and a == "ACTIVATE":
+            ok = self.sim_enabled
+            self.sim_active = ok
+        elif cmd == "SIM" and a == "DISABLE":
+            self.sim_enabled = self.sim_active = False
+            self.sim_pressure = None
+        elif cmd == "SIMP" and self.sim_active and a.isdigit():
+            self.sim_pressure = float(a)
+        elif cmd == "MEC" and len(args) == 2 and args[1] in ("ON", "OFF"):
+            pass
+        else:
+            ok = False
+        if ok:
+            self.cmd_echo = cmd + "".join(args)
+        return ok
 
     # ---------- fisika sederhana per detik ----------
     def _step(self, dt: float) -> None:
@@ -92,10 +134,21 @@ class Simulator:
     def next_packet(self, dt: float = 1.0, now: float | None = None) -> tuple[str | None, int, int]:
         """Maju dt detik; kembalikan (teks paket atau None kalau 'hilang', RSSI, SNR)."""
         self._step(dt)
-        self.count += 1
         c, r = self.cfg, self.rng
+        if not self.tx_on:
+            return None, 0, 0  # CX OFF: CanSat diam, nomor paket tidak bertambah
+        self.count += 1
         now = self.start_wall + self.t if now is None else now
         hhmmss = time.strftime("%H:%M:%S", time.gmtime(now))
+        if self.time_base:
+            sod = int(self.time_base[0] + self.t - self.time_base[1]) % 86400
+            mission = f"{sod // 3600:02d}:{sod // 60 % 60:02d}:{sod % 60:02d}"
+        else:
+            mission = hhmmss
+        sim = self.sim_active and self.sim_pressure is not None
+        if sim:
+            p0 = _pressure_kpa(0, c.ground_msl) * 1000
+            sim_alt = 44330.0 * (1 - (self.sim_pressure / p0) ** 0.1903)
 
         burning = self.state == "ASCENT" and (self.t - c.pad_seconds) <= c.burn_seconds
         accel_axis = (c.burn_accel if burning else (0.0 if self.state == "ASCENT" else G))
@@ -108,13 +161,13 @@ class Simulator:
 
         values = {
             "TEAM_ID": c.team_id,
-            "MISSION_TIME": hhmmss,
+            "MISSION_TIME": mission,
             "PACKET_COUNT": self.count,
-            "MODE": "F",
+            "MODE": "S" if self.sim_active else "F",
             "STATE": self.state,
-            "ALTITUDE": self.alt + r.gauss(0, 0.3),
+            "ALTITUDE": sim_alt if sim else self.alt + r.gauss(0, 0.3),
             "TEMPERATURE": self.temp_inside + r.gauss(0, 0.05),
-            "PRESSURE": _pressure_kpa(self.alt, c.ground_msl),
+            "PRESSURE": self.sim_pressure / 1000 if sim else _pressure_kpa(self.alt, c.ground_msl),
             "VOLTAGE": self.voltage - (0.3 if burning else 0.0),
             "GYRO_R": r.gauss(0, 25 if spinning else 0.5),
             "GYRO_P": r.gauss(0, 10 if spinning else 0.5),

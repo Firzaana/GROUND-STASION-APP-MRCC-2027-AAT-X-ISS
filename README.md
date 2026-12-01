@@ -32,7 +32,8 @@ flowchart LR
 | 7 grafik real time (tegangan, arus, percepatan, laju rotasi, suhu, tekanan, kelembaban) | Sudah |
 | Kualitas link: RSSI, SNR, packet loss | Sudah |
 | Telemetri lengkap (teks) dan log paket dengan penanda paket hilang | Sudah |
-| Perintah ke CanSat (CX, CAL, ST, SIM/SIMP, MEC) | Belum |
+| Perintah ke CanSat (CX, CAL, ST, SIM/SIMP dari file CSV, buzzer) + konfirmasi CMD_ECHO | Sudah |
+| Firmware CanSat (paket 1 Hz lewat E32) dan jembatan ground station | Sudah dikompilasi, belum diuji di hardware |
 | Orientasi 3D | Belum |
 | Peta GPS offline | Belum |
 | Replay penerbangan dari CSV | Belum |

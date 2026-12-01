@@ -30,7 +30,7 @@ class SimLink:
             await asyncio.sleep(self.interval)
 
     async def send(self, text: str) -> None:
-        raise NotImplementedError("Perintah ke simulator belum dibuat")
+        self.sim.handle_command(text)
 
     def close(self) -> None:
         pass
@@ -98,6 +98,9 @@ class SerialLink:
                     await on_note(f"< {line.strip()}")  # OK, timeout, error modul
                 else:
                     await on_rx(ev.text, ev.rssi, ev.snr)
+            elif line.lstrip().startswith("#"):
+                # catatan dari firmware CanSat / jembatan GCS, bukan paket
+                await on_note(f"< {line.strip()}")
             else:
                 await on_rx(line, None, None)
 

@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .commands import CommandError, CommandTracker, build_command, parse_sim_profile
 from .csvlog import CsvLogger
 from .links import SerialLink, SimLink
 from .packet import PacketError, parse_packet
@@ -45,7 +46,15 @@ class Hub:
         self.logger: CsvLogger | None = None
         self.mode: str | None = None
         self.port: str | None = None
+        self.radio: str | None = None
         self.last_values: dict | None = None
+        self.commands = CommandTracker()
+        self.cmd_task: asyncio.Task | None = None
+        # mode simulasi: deret tekanan dari CSV panitia, dikirim sebagai SIMP 1 kali per detik
+        self.sim_profile: list[int] = []
+        self.sim_name: str | None = None
+        self.sim_index = 0
+        self.simp_task: asyncio.Task | None = None
 
     # ---------- konfigurasi ----------
     def _load_config(self) -> None:
@@ -85,7 +94,11 @@ class Hub:
             "connected": self.task is not None and not self.task.done(),
             "mode": self.mode,
             "port": self.port,
+            "radio": self.radio,
             "team_id": self.team_id,
+            "command": self.commands.current.as_dict() if self.commands.current else None,
+            "sim": {"name": self.sim_name, "count": len(self.sim_profile), "sent": self.sim_index,
+                    "running": self.simp_task is not None and not self.simp_task.done()},
             "csv_path": str(self.logger.path) if self.logger else None,
             "csv_rows": self.logger.rows if self.logger else 0,
             "stats": self.stats(),
@@ -108,6 +121,9 @@ class Hub:
         if self.logger:
             self.logger.write(pkt.raw)
         self.last_values = pkt.values
+        done = self.commands.on_echo(pkt.values.get("CMD_ECHO"), now)
+        if done:
+            await self.note(f"Perintah terkonfirmasi lewat CMD_ECHO: {done.echo}")
         for c in missing:
             self.history.append({"kind": "missing", "count": c, "time": now})
         entry = {"kind": "packet", "values": pkt.values, "rssi": rssi, "snr": snr,
@@ -140,17 +156,87 @@ class Hub:
                 raise HTTPException(400, f"Gagal membuka {port}: {exc}") from exc
             folder = self.data_dir / "flight"
         self.mode, self.port = mode, port
+        self.radio = "sim" if mode == "sim" else radio
         self.tracker.reset()
         self.history.clear()
         self.last_values = None
+        self.commands = CommandTracker()
         self.logger = CsvLogger(folder, self.team_id)
         self.logger.open()
         self.task = asyncio.create_task(self._run())
+        self.cmd_task = asyncio.create_task(self._watch_commands())
         await self.note(f"Terhubung: {'simulator' if mode == 'sim' else port}. "
                         f"CSV: {self.logger.path}")
         await self.broadcast({"type": "reset", "status": self.status()})
 
+    # ---------- perintah ke CanSat ----------
+    async def send_command(self, cmd: str, arg: str | None) -> str:
+        if not self.status()["connected"] or self.link is None:
+            raise HTTPException(409, "Hubungkan ke CanSat dulu")
+        try:
+            line, echo = build_command(self.team_id, cmd, arg)
+        except CommandError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        await self.link.send(line)
+        name, a = cmd.strip().upper(), (arg or "").strip().upper()
+        if name != "SIMP":  # SIMP dikirim tiap detik, tidak perlu dilacak satu per satu
+            self.commands.sent(line, echo, time.time())
+        await self.note(f"Kirim: {line}")
+        if name == "SIM" and a == "ACTIVATE":
+            await self._start_simp()
+        elif name == "SIM" and a == "DISABLE":
+            await self._stop(self.simp_task)
+            self.simp_task = None
+        await self.broadcast({"type": "status", "status": self.status()})
+        return line
+
+    async def _watch_commands(self) -> None:
+        while True:
+            await asyncio.sleep(0.5)
+            result = self.commands.check(time.time())
+            if not result:
+                continue
+            kind, c = result
+            if kind == "ulang":
+                await self.link.send(c.line)
+                await self.note(f"Belum ada CMD_ECHO, kirim ulang ({c.tries}/{self.commands.max_tries}): {c.line}", "warn")
+            else:
+                await self.note(f"Perintah tidak terkonfirmasi setelah {c.tries} kali kirim: {c.line}", "error")
+            await self.broadcast({"type": "status", "status": self.status()})
+
+    async def _start_simp(self) -> None:
+        if not self.sim_profile:
+            await self.note("SIM ACTIVATE terkirim, tapi file tekanan belum dipilih", "warn")
+            return
+        await self._stop(self.simp_task)
+        self.sim_index = 0
+        self.simp_task = asyncio.create_task(self._simp_loop())
+
+    async def _simp_loop(self) -> None:
+        interval = getattr(self.link, "interval", 1.0)  # simulator yang dipercepat ikut dipercepat
+        await self.note(f"Mulai kirim tekanan simulasi: {len(self.sim_profile)} nilai, 1 per detik")
+        while self.sim_index < len(self.sim_profile):
+            line, _ = build_command(self.team_id, "SIMP", str(self.sim_profile[self.sim_index]))
+            await self.link.send(line)
+            self.sim_index += 1
+            if self.sim_index % 5 == 0 or self.sim_index == len(self.sim_profile):
+                await self.broadcast({"type": "status", "status": self.status()})
+            await asyncio.sleep(interval)
+        await self.note("Semua tekanan simulasi sudah dikirim")
+
+    @staticmethod
+    async def _stop(task: asyncio.Task | None) -> None:
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+
     async def disconnect(self) -> None:
+        for t in (self.cmd_task, self.simp_task):
+            await self._stop(t)
+        self.cmd_task = self.simp_task = None
         if self.task:
             self.task.cancel()
             try:
@@ -187,6 +273,16 @@ class ConnectReq(BaseModel):
     speed: float = 1.0
 
 
+class CommandReq(BaseModel):
+    cmd: str
+    arg: str | None = None
+
+
+class SimProfileReq(BaseModel):
+    name: str = "simulasi.csv"
+    text: str
+
+
 class ConfigReq(BaseModel):
     team_id: str | None = None
     thresholds: dict | None = None
@@ -212,6 +308,26 @@ async def post_connect(req: ConnectReq):
 @app.post("/api/disconnect")
 async def post_disconnect():
     await hub.disconnect()
+    return hub.status()
+
+
+@app.post("/api/command")
+async def post_command(req: CommandReq):
+    line = await hub.send_command(req.cmd, req.arg)
+    return {"line": line, **hub.status()}
+
+
+@app.post("/api/sim/profile")
+async def post_sim_profile(req: SimProfileReq):
+    if hub.simp_task is not None and not hub.simp_task.done():
+        raise HTTPException(409, "Kirim SIM DISABLE dulu sebelum mengganti file")
+    try:
+        values = parse_sim_profile(req.text)
+    except CommandError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    hub.sim_profile, hub.sim_name, hub.sim_index = values, req.name, 0
+    await hub.note(f"File tekanan simulasi dimuat: {req.name} ({len(values)} nilai)")
+    await hub.broadcast({"type": "status", "status": hub.status()})
     return hub.status()
 
 

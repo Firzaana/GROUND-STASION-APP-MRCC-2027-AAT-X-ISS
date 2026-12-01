@@ -103,6 +103,13 @@ button.danger { background: var(--bad-bg); border-color: var(--bad); color: var(
 .event.warn { color: var(--warn); }
 .event.error { color: var(--bad); font-weight: 700; }
 
+/* Perintah */
+.cmd-group { display: flex; flex-direction: column; gap: 8px; }
+.cmd-group.sep { border-top: 1px solid var(--soft); padding-top: 10px; }
+.chip.menunggu { background: var(--warn-bg); color: var(--warn); }
+.chip.terkonfirmasi { background: var(--ok-bg); color: var(--ok); }
+.chip.gagal { background: var(--bad-bg); color: var(--bad); }
+
 /* Suhu */
 .temp-now { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chip { padding: 4px 12px; border-radius: 999px; font-weight: 700; }

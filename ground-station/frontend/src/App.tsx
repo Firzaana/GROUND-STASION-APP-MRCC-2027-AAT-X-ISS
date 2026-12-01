@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CommandPanel } from "./components/CommandPanel";
 import { ConnectionBar } from "./components/ConnectionBar";
 import { Header } from "./components/Header";
 import { AltitudePanel, LinkPanel, LogPanel, PlotsPanel, TelemetryText, TemperaturePanel } from "./components/Panels";
@@ -22,9 +23,12 @@ export default function App() {
       </div>
       <div className="row-grid two">
         <PlotsPanel pkts={pkts} thresholds={stats?.thresholds} />
-        <LinkPanel stats={stats} events={events} />
+        <CommandPanel status={status} lastEcho={last?.values.CMD_ECHO ?? null} />
       </div>
-      <TelemetryText last={last} now={now} />
+      <div className="row-grid two">
+        <TelemetryText last={last} now={now} />
+        <LinkPanel stats={stats} events={events} radio={status?.radio ?? null} />
+      </div>
       <LogPanel entries={entries} csvPath={status?.csv_path ?? null} csvRows={status?.csv_rows ?? 0} />
     </main>
   );

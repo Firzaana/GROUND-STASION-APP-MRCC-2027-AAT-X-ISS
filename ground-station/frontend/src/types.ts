@@ -67,11 +67,24 @@ export type Stats = {
   last_rx_time: number | null;
 };
 
+export type CommandState = {
+  line: string;
+  echo: string;
+  status: "menunggu" | "terkonfirmasi" | "gagal";
+  tries: number;
+  sent_at: number;
+};
+
+export type SimState = { name: string | null; count: number; sent: number; running: boolean };
+
 export type Status = {
   connected: boolean;
   mode: "sim" | "serial" | null;
   port: string | null;
+  radio: "sim" | "rak3172" | "raw" | null;
   team_id: string;
+  command: CommandState | null;
+  sim: SimState;
   csv_path: string | null;
   csv_rows: number;
   stats: Stats;
