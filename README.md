@@ -1,127 +1,84 @@
-# Ground Station App – MRCC 2027 (AAT × ISS)
+# Ground Station CanSat – MRCC 2027 (AAT × ISS)
 
 Aplikasi ground station untuk memantau CanSat di **Malaysia Rocket CanSat Competition (MRCC) 2027**,
 kategori Roket 1 km + CanSat. Proyek kolaborasi **Aether Aerospace Team (AAT)** dan **ISS**, Telkom University.
 
-Aplikasi berjalan **lokal di laptop**: radio penerima dicolok lewat USB, data diolah backend Python, lalu
-ditampilkan di browser. Lokasi peluncuran biasanya tanpa internet, jadi aplikasi ini tidak membutuhkannya.
+Aplikasi ini **web lokal**: server Python berjalan di laptop, membaca radio penerima lewat USB, menyimpan data
+untuk juri, lalu menampilkan semuanya secara real time di browser. Tidak butuh internet, karena lokasi peluncuran
+biasanya tanpa sinyal.
 
-## Alur data
+## Isi repo
 
-```mermaid
-flowchart LR
-  S["Sensor<br/>BNO055 · BME280 · TMP117 · NEO-M8N"] --> E["ESP32"]
-  E -->|UART| R1["RAK3172<br/>LoRa 921,5 MHz"]
-  R1 -.->|radio · 1 paket/detik| R2["RAK3172 Evaluation Board<br/>(ground station)"]
-  R2 -->|USB serial| B["Backend Python<br/>FastAPI"]
-  B -->|WebSocket| F["Dashboard<br/>React di browser"]
-  B --> C[("Flight_TEAMID.csv<br/>untuk juri")]
-```
+| Folder | Isi | Dipakai untuk |
+|---|---|---|
+| [`ground-station/backend/`](ground-station/backend) | Server Python (FastAPI): baca port serial, cek paket, tulis CSV, kirim perintah, simulator | Aplikasi utama |
+| [`ground-station/frontend/`](ground-station/frontend) | Dashboard React + TypeScript (Vite), roket 3D (Three.js) | Aplikasi utama |
+| [`ground-station/firmware/`](ground-station/firmware) | Kode ESP32: `cansat/` (di dalam CanSat) dan `gcs_bridge/` (radio darat → USB) | Hardware |
+| [`ground-station/desktop/`](ground-station/desktop) | Dashboard desktop Tkinter buatan tim (`cansatv3.py`), cadangan dan uji meja | Cadangan |
+| [`docs/`](docs) | Panduan lengkap (lihat di bawah) | Semua orang |
+| `OBDH x APP_ISS (v2).pdf` | Rancangan awal tampilan, satu slide per panel | Referensi |
 
-## Fitur
+## Mulai dari sini
 
-| Bagian | Status |
+| Kalau kamu ingin… | Baca |
 |---|---|
-| Baca paket telemetri (format teks dipisah koma, field tambahan setelah `,,`) | Sudah |
-| Sumber data: simulator CanSat (tanpa hardware) | Sudah |
-| Sumber data: radio RAK3172 lewat port serial (mode AT, LoRa P2P) | Sudah, belum diuji dengan modul asli |
-| Simpan `Flight_<TEAM_ID>.csv` otomatis tiap paket + unduh untuk USB juri | Sudah |
-| Header: status koneksi, waktu misi, paket diterima/hilang, state | Sudah |
-| Altitude + puncak + kecepatan turun | Sudah |
-| Monitoring suhu di dalam CanSat (Aman / Waspada / Bahaya, batas bisa diatur) | Sudah |
-| 7 grafik real time (tegangan, arus, percepatan, laju rotasi, suhu, tekanan, kelembaban) | Sudah |
-| Kualitas link: RSSI, SNR, packet loss | Sudah |
-| Telemetri lengkap (teks) dan log paket dengan penanda paket hilang | Sudah |
-| Perintah ke CanSat (CX, CAL, ST, SIM/SIMP dari file CSV, buzzer) + konfirmasi CMD_ECHO | Sudah |
-| Firmware CanSat (paket 1 Hz lewat E32) dan jembatan ground station | Sudah dikompilasi, belum diuji di hardware |
-| Orientasi 3D (dashboard desktop `ground-station/desktop/cansatv3.py`, model roket) | Sudah, di dashboard desktop |
-| Peta GPS offline | Belum |
-| Replay penerbangan dari CSV | Belum |
+| Memasang aplikasi di laptop baru | [docs/01-instalasi.md](docs/01-instalasi.md) |
+| Menjalankan dan memakai dashboard (simulator atau CanSat asli) | [docs/02-penggunaan.md](docs/02-penggunaan.md) |
+| Memahami dan mengubah kode | [docs/03-arsitektur.md](docs/03-arsitektur.md) |
+| Mengetahui format paket telemetri, CSV, dan perintah | [docs/04-format-paket-dan-perintah.md](docs/04-format-paket-dan-perintah.md) |
+| Tahu apa yang sudah jadi, belum diuji, dan harus dikerjakan berikutnya | [docs/05-status-dan-lanjutan.md](docs/05-status-dan-lanjutan.md) |
+| Memasang firmware ke ESP32 | [ground-station/firmware/README.md](ground-station/firmware/README.md) |
 
-Tampilan dirancang supaya terbaca di bawah terik matahari: teks gelap di latar terang, font minimal 14 pt,
-garis grafik tebal, dan semua data tampil di satu halaman tanpa tab.
+## Mencoba dalam 5 menit
 
-## Cara menjalankan
-
-Butuh **Python 3.11+** dan **Node.js 18+**.
-
-**Pertama kali (sekali saja):**
+Butuh **Git**, **Python 3.11 atau lebih baru**, dan **Node.js 18 atau lebih baru**. Perintah di bawah untuk
+PowerShell (Windows).
 
 ```powershell
-cd ground-station\backend
+git clone https://github.com/Firzaana/GROUND-STASION-APP-MRCC-2027-AAT-X-ISS.git
+cd GROUND-STASION-APP-MRCC-2027-AAT-X-ISS\ground-station\backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 cd ..\frontend
 npm install
 npm run build
-```
-
-**Setiap kali dipakai:**
-
-```powershell
-cd ground-station\backend
+cd ..\backend
 .\.venv\Scripts\python -m uvicorn gs.app:app --host 127.0.0.1 --port 8000
 ```
 
-Buka **http://127.0.0.1:8000**, isi Team ID, pilih sumber data, lalu klik **Hubungkan**.
+Buka **http://127.0.0.1:8000**, pilih PORT **SIMULATOR**, klik **CONNECT**. Data palsu satu penerbangan
+(±3 menit) mulai mengalir. Penjelasan setiap langkah ada di [docs/01-instalasi.md](docs/01-instalasi.md).
 
-- **Simulator** – untuk latihan dan uji tampilan tanpa hardware. Kecepatan 20× memutar satu misi penuh dalam ±10 detik.
-- **Radio lewat port serial** – colok RAK3172 Evaluation Board, pilih port COM, Radio = RAK3172, Baud = 115200.
+## Alur data
 
-File CSV tersimpan di `ground-station/backend/data/simulasi/` (simulator) atau `ground-station/backend/data/flight/`
-(radio asli). File lama dengan nama sama tidak ditimpa, tetapi dipindah ke subfolder `arsip/`.
-
-Panduan pengembangan (mode dev frontend, tes, struktur kode) ada di [ground-station/README.md](ground-station/README.md).
-
-## Format paket telemetri
-
-Satu paket per detik, teks ASCII dipisah koma, diakhiri carriage return. Urutan field wajib mengikuti
-AAS CanSat Mission Guide; field tambahan tim diletakkan di akhir setelah dua koma:
-
-```
-TEAM_ID,MISSION_TIME,PACKET_COUNT,MODE,STATE,ALTITUDE,TEMPERATURE,PRESSURE,VOLTAGE,
-GYRO_R,GYRO_P,GYRO_Y,ACCEL_R,ACCEL_P,ACCEL_Y,MAG_R,MAG_P,MAG_Y,
-GPS_TIME,GPS_ALTITUDE,GPS_LATITUDE,GPS_LONGITUDE,GPS_SATS,CMD_ECHO,,
-CURRENT,HUMIDITY,GPS_SPEED,GPS_HEADING
+```mermaid
+flowchart LR
+  S["Sensor<br/>MPU6050 · BME280 · NEO-6M"] --> E["ESP32<br/>firmware/cansat"]
+  E -->|UART| R1["E32-900T20D<br/>LoRa"]
+  R1 -.->|radio · 1 paket/detik| R2["E32-900T20D<br/>ground station"]
+  R2 -->|UART| G["ESP32 DevKit<br/>firmware/gcs_bridge"]
+  G -->|USB serial| B["Backend Python<br/>FastAPI"]
+  B -->|WebSocket| F["Dashboard<br/>React di browser"]
+  B --> C[("Flight_TEAMID.csv<br/>untuk juri")]
 ```
 
-Contoh:
+Perintah dari dashboard (misalnya `CX ON`) berjalan ke arah sebaliknya: browser → backend → USB → radio → CanSat.
+CanSat membalas lewat field `CMD_ECHO` di paket berikutnya.
 
-```
-1000,13:14:02,42,F,DESCENT,512.4,27.4,94.9,7.6,12.0,-4.0,31.0,0.30,0.10,9.90,0.21,-0.05,0.38,13:14:02,1212.4,-6.9733,107.6309,11,CXON,,0.41,68.0,4.2,68
-```
+## Fitur utama
 
-| Field tambahan | Satuan | Sumber |
-|---|---|---|
-| `CURRENT` | A | INA219 |
-| `HUMIDITY` | %RH | BME280 |
-| `GPS_SPEED` | m/s | NEO-M8N |
-| `GPS_HEADING` | ° (0 = Utara) | NEO-M8N |
+- Tata letak mengikuti dashboard Python tim: header + waktu misi, bar koneksi, 15 kartu angka,
+  roket 3D, grafik gyro & altitude, lintasan GPS.
+- Panel lomba: perintah ke CanSat (CX, CAL, ST, SIM/SIMP, buzzer) dengan konfirmasi `CMD_ECHO` dan kirim ulang
+  otomatis, monitoring suhu (Aman / Waspada / Bahaya), packet loss, grafik sensor, telemetri lengkap, log paket.
+- `Flight_<TEAM_ID>.csv` ditulis otomatis setiap paket, siap diserahkan ke juri.
+- Simulator CanSat untuk latihan tanpa hardware, dengan laju 1 Hz (sama dengan lomba) atau 20 ms (latihan).
+- 65 tes otomatis untuk backend.
 
-State: `LAUNCH_PAD → ASCENT → APOGEE → DESCENT → RELEASE → LANDED`.
+Status lengkap, keterbatasan, dan yang belum diuji ada di [docs/05-status-dan-lanjutan.md](docs/05-status-dan-lanjutan.md).
 
-Daftar field ada di satu tempat, [`ground-station/backend/gs/packet.py`](ground-station/backend/gs/packet.py).
-Kalau rulebook MRCC menentukan format lain, cukup ubah file itu.
+## Aturan lomba
 
-## Hardware
-
-| Bagian | Komponen |
-|---|---|
-| Mikrokontroler | ESP32 |
-| Orientasi | BNO055 |
-| Tekanan, altitude, kelembaban | BME280 |
-| Suhu di dalam CanSat | TMP117 |
-| GPS | NEO-M8N |
-| Radio | RAK3172 WisDuo, LoRa P2P 920–923 MHz |
-| Penerima ground station | RAK3172 Evaluation Board (USB) |
-
-## Spesifikasi tampilan
-
-Penjelasan tiap panel dashboard ada di [`OBDH x APP_ISS (v2).pdf`](OBDH%20x%20APP_ISS%20(v2).pdf).
-
-## Yang masih perlu dipastikan
-
-- **Rulebook MRCC** belum didapat. Format paket, perintah, dan aturan tampilan sementara mengacu ke AAS CanSat Mission Guide 2026.
-- **Jenis radio:** aturan AAS mewajibkan XBee; perlu dipastikan apakah MRCC mengizinkan LoRa.
-- **Batas suhu** (waspada 45 °C, bahaya 60 °C) masih usulan dan perlu dicocokkan dengan datasheet radio dan baterai.
-- **Format event RAK3172** (`+EVT:RXP2P:<RSSI>:<SNR>:<hex>`) perlu dicocokkan dengan firmware modul yang dipakai.
+Rulebook MRCC belum didapat. Sementara ini format paket, perintah, dan aturan tampilan mengacu ke
+[AAS CanSat Mission Guide 2026](https://cansatcompetition.com/docs/CanSat_Mission_Guide_2026.pdf).
+Begitu rulebook MRCC keluar, cocokkan lagi (lihat daftar di docs/05).

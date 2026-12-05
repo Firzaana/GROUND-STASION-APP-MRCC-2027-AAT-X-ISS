@@ -41,8 +41,9 @@ Format dikenali otomatis per baris. Baris yang diawali `#` adalah catatan firmwa
 
 ## Catatan
 
-- Untuk lomba (CSV juri, perintah ke CanSat, monitoring suhu, aturan tampilan 14 pt tanpa tab) gunakan
-  web dashboard di `../backend` + `../frontend`. Dashboard ini cocok untuk melihat orientasi 3D dan uji di meja.
+- Aplikasi utama untuk lomba adalah web dashboard di `../backend` + `../frontend` (CSV juri, perintah ke CanSat,
+  monitoring suhu, font besar). Tata letaknya meniru dashboard ini. Dashboard ini tetap berguna sebagai cadangan
+  dan untuk uji di meja. Jangan buka port COM yang sama di dua aplikasi sekaligus.
 - Tombol **DOWNLOAD MAP** mengunduh tile dari tile.openstreetmap.org untuk dipakai offline; kebijakan pemakaian
   tile OSMF tidak mengizinkan unduhan untuk offline. Sebaiknya peta dibuat dari data OSM sendiri atau dari
   penyedia yang mengizinkan.

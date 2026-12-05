@@ -31,9 +31,10 @@ Firmware mencoba BME280 dulu (ada kelembaban), lalu BMP280. Pesan saat menyala m
 
 ## Cara uji tanpa radio
 
-Colok CanSat ke laptop lewat USB, buka aplikasi ground station, pilih **Radio lewat port serial**,
-Radio = **Teks mentah per baris**, Baud **115200**, lalu Hubungkan. Klik **Telemetri ON** di panel Perintah:
-CanSat mulai mengirim paket, dan perintah dari aplikasi juga diterima lewat USB.
+Colok ESP32 CanSat ke laptop lewat USB, buka dashboard (http://127.0.0.1:8000), pilih port COM-nya di **PORT**,
+buka **⚙** dan pilih Radio = **Teks per baris (E32 / USB)**, Baud **115200**, lalu klik **CONNECT**.
+Klik **Telemetri ON** di panel *Perintah ke CanSat*: CanSat mulai mengirim paket, dan perintah dari aplikasi
+juga diterima lewat USB. (Tutup Serial Monitor Arduino dulu, karena port COM hanya bisa dibuka satu program.)
 
 Baris yang diawali `#` adalah catatan firmware (sensor terdeteksi, perubahan state, mode hemat), bukan paket.
 
