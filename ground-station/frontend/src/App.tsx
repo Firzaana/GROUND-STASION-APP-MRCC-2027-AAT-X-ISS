@@ -1,6 +1,6 @@
 // Tata letak mengikuti cansatv3.py (header, bar koneksi, 15 kartu, panel 3D + live data, footer),
 // ditambah panel wajib lomba (perintah, suhu, grafik sensor, telemetri teks, log CSV).
-// Catatan: panel LIVE DATA memakai tab seperti versi Python, padahal aturan AAS G15 melarang tab (lihat docs/05).
+// Catatan: panel LIVE DATA memakai tab seperti versi Python, padahal aturan AAS G15 melarang tab (lihat docs/status.md).
 import { useMemo, useState } from "react";
 import { Cards } from "./components/Cards";
 import { CommandPanel } from "./components/CommandPanel";
